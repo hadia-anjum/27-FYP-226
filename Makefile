@@ -4,7 +4,7 @@ OUT_DIR := out
 SOURCES := $(wildcard $(SRC_DIR)/*.md)
 OUTPUTS := $(patsubst $(SRC_DIR)/%.md,$(OUT_DIR)/%.html,$(SOURCES))
 
-.PHONY: all deps check lint test package clean ci help
+.PHONY: all deps check lint test package clean ci help serve
 
 all: test ## build and test everything (default)
 
@@ -36,6 +36,10 @@ test: build ## run the test suite against what was built
 
 package: test ## produce the versioned artifact
 	@tar -czf package.tgz $(OUT_DIR) package.json
+
+serve: build
+	## run the site as a service (settings from the environment)
+	node tools/server.js
 
 clean: ## remove all generated files
 	rm -rf $(OUT_DIR) coverage *.tgz node_modules
