@@ -1,13 +1,14 @@
 {
   "name": "devops-project",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Renders Markdown sources into HTML pages.",
   "main": "index.js",
   "scripts": {
     "build": "node tools/build.js",
     "lint": "./node_modules/eslint/bin/eslint.js .",
     "test": "node --test",
-    "package": "npm pack"
+    "package": "npm pack",
+    "start": "node tools/server.js"
   },
   "dependencies": {
     "markdown-it": "^14.0.0"
