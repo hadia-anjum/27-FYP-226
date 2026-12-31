@@ -1,19 +1,94 @@
+# .github/workflows/ci.yml — Lab 08 model answer: Lab 07's, on Node 24, with a
+# smoke test that starts the service and asks it for /health.
+# Four stages, in order:
+#   lint -> test -> analyse -> package
+# Every one of lint, test and analyse must be a REQUIRED check by name:
+# a job skipped because an earlier one failed reports "Success" to GitHub.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '0 2 * * *'
 
 jobs:
-  build:
-    name: build-and-test
+  lint:
+    name: lint
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
-      - name: Build, test and package
-        run: make ci
+          node-version: '24'
+          cache: npm
+      - run: make lint
+
+  test:
+    name: test
+    needs: lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: make coverage
+      - name: smoke test
+        run: |
+          PORT=8080 APP_ENV=ci node tools/server.js &
+          curl --fail --silent --retry 5 --retry-connrefused --retry-delay 1 \
+            http://localhost:8080/health
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
+
+  analyse:
+    name: analyse
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+      - uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  package:
+    name: package
+    needs: [test, analyse]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: make package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devops-pipeline
+          path: '*.tgz'
+          if-no-files-found: error
+
+  audit:
+    name: dependency-audit
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'schedule'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
