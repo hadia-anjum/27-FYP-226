@@ -22,6 +22,7 @@ spec:
     metadata:
       labels: { app: db }
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           image: postgres:18-alpine
@@ -38,8 +39,8 @@ spec:
               command: [pg_isready, -h, 127.0.0.1, -U, site, -d, site]
             periodSeconds: 5
           resources:
-            requests: { cpu: 100m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 256Mi }
+            requests: { cpu: 100m, memory: 128Mi, ephemeral-storage: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi, ephemeral-storage: 512Mi }
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql
