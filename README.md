@@ -1,1 +1,3 @@
-# devops-project-team# CI Pipeline Documentation
+# devops-pipeline
+
+Renders Markdown sources into HTML pages.
